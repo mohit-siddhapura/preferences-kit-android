@@ -1,130 +1,131 @@
-# DataStorePreferencesKit 🛡️
+# PreferenceKit Android 🛡️
 
-A production-ready, highly secure, and architecturally sound Android boilerplate for managing user preferences using **Jetpack DataStore**, **AES Encryption**, and **Clean Architecture**.
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-blue.svg?style=flat&logo=kotlin)](https://kotlinlang.org)
+[![Android](https://img.shields.io/badge/Android-API%2024%2B-green.svg?style=flat&logo=android)](https://developer.android.com)
+[![Clean Architecture](https://img.shields.io/badge/Architecture-Clean-orange.svg?style=flat)](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
+[![License](https://img.shields.io/badge/License-MIT-lightgrey.svg?style=flat)](LICENSE)
 
-This project demonstrates industry-standard practices for handling sensitive data (like Auth Tokens) alongside non-sensitive data, all while maintaining a scalable **MVI (Model-View-Intent)** presentation layer.
+**PreferenceKit Android** is a production-ready, highly secure, and architecturally sound boilerplate for managing user preferences in Android applications. It leverages **Jetpack DataStore**, **AES-256 Encryption** via Android KeyStore, and **Kotlin Serialization** to provide a seamless "type-safe and secure" storage experience.
 
 ---
 
-## 🚀 Key Features
+## 🌟 Why PreferenceKit?
 
--   **Selective Field-Level Encryption**: Encrypt only sensitive data (Tokens, API Keys) while keeping non-sensitive data (User IDs, App Settings) as plain-text for performance and easy debugging.
--   **Automated Security**: Uses a custom `KSerializer` and Kotlin **Value Classes** to handle encryption/decryption automatically based on data types.
--   **Clean Architecture**: Strict separation of concerns across `Domain`, `Data`, and `Presentation` layers.
--   **MVI Pattern**: Predictable state management using `StateFlow` for UI state and `Channels` for one-time side effects.
--   **Hilt Dependency Injection**: Fully decoupled components with automated lifecycle management.
--   **Android KeyStore Integration**: AES encryption keys are stored securely in the hardware-backed Android KeyStore.
--   **Boilerplate Ready**: Designed to be dropped into any new project to set up secure local storage in minutes.
+Managing sensitive data like Auth Tokens, API Keys, or PII (Personally Identifiable Information) in local storage is often an afterthought or involves complex, manual encryption logic. 
+
+**PreferenceKit** solves this by introducing a **"Security-by-Type"** approach. You mark a field as `Secret`, and the library handles the rest—transparently encrypting it before disk write and decrypting it upon read.
+
+### Key Highlights:
+-   **Selective Field-Level Encryption**: Encrypt only what needs to be encrypted. Keep non-sensitive data (e.g., UI theme, User ID) as plain-text for performance.
+-   **Zero-Boilerplate Security**: No manual `Cipher` calls in your business logic. Just use the `Secret` type.
+-   **Hardware-Backed Security**: Uses the **Android KeyStore** to store AES keys, ensuring they never leave the TEE (Trusted Execution Environment).
+-   **Predictable State Management**: Implements a strict **MVI (Model-View-Intent)** pattern for the presentation layer.
+
+---
+
+## 🔒 The Magic: The `Secret` Type
+
+The cornerstone of this project is the `Secret` value class. By utilizing a custom `KSerializer`, encryption becomes a property of the data type itself.
+
+```kotlin
+@Serializable
+data class UserPreferences(
+    val token: Secret? = null,        // 🔒 Automatically Encrypted
+    val userId: String? = null,       // 📄 Plain Text
+    val appTheme: Int = 0             // 📄 Plain Text
+)
+```
+
+### How it works under the hood:
+1.  **Serialization**: When DataStore saves `UserPreferences`, the `SecretSerializer` is triggered for `Secret` fields.
+2.  **Encryption**: It fetches the AES key from **KeyStore**, generates a random **IV**, and encrypts the string.
+3.  **Storage**: The Base64 encoded `IV + Ciphertext` is stored in the DataStore file.
+4.  **Deserialization**: Upon reading, the serializer automatically decrypts the value back into the `Secret` wrapper.
+
+---
+
+## 🏗 Architecture & Flow
+
+This project strictly adheres to **Clean Architecture** principles, ensuring that business logic is decoupled from frameworks and UI.
+
+### Layer Breakdown:
+-   **Domain**: 100% Pure Kotlin. Contains `UserPreferences` model, `Repository` interfaces, and granular `UseCases`.
+-   **Data**: Implementation of `PreferencesRepository`, DataStore setup, and the `Crypto` engine.
+-   **Presentation (MVI)**: 
+    -   **State**: Immutable UI state.
+    -   **Intent**: User actions transformed into operations.
+    -   **Effect**: One-time side effects (Toasts, Navigation).
+
+### Data Flow Diagram:
+`UI (Intent)` ➔ `ViewModel` ➔ `UseCase` ➔ `Repository` ➔ `DataStore (SecretSerializer)` ➔ `Encrypted Disk`
 
 ---
 
 ## 🛠 Tech Stack
 
--   **Language**: Kotlin (2.1.0)
--   **UI**: Jetpack Compose
--   **DI**: Dagger Hilt
--   **Storage**: Jetpack DataStore (Type-safe via Kotlin Serialization)
--   **Serialization**: Kotlinx Serialization
--   **Security**: AES/CBC/PKCS7Padding via Android KeyStore
--   **Async**: Kotlin Coroutines & Flow
+-   **Jetpack DataStore**: Modern replacement for SharedPreferences.
+-   **Kotlin Serialization**: Type-safe JSON/ProtoBuf serialization.
+-   **Dagger Hilt**: Dependency Injection for modularity and testability.
+-   **Jetpack Compose**: Declarative UI.
+-   **Coroutines & Flow**: Reactive data streams.
+-   **Android KeyStore**: Secure cryptographic key management.
 
 ---
 
-## 🏗 Architecture Overview
+## 📂 Project Structure
 
-The project follows the **Clean Architecture** principles to ensure the business logic is independent of UI and Frameworks:
-
-1.  **Domain Layer**: Contains the `UserPreferences` model, `Repository` interfaces, and granular `UseCases`. Pure Kotlin, no Android dependencies.
-2.  **Data Layer**: Implements the Repository, handles DataStore serialization, and manages the `Crypto` logic.
-3.  **Presentation Layer (MVI)**: 
-    -   **State**: Single source of truth for the UI.
-    -   - **Intent**: User actions (e.g., `SaveToken`, `Logout`) dispatched to the ViewModel.
-    -   - **Effect**: Side-effects like Toast messages or Navigation.
-
----
-
-## 🔒 Security Implementation: The "Secret" Type
-
-One of the standout features of this project is the `Secret` value class. It allows developers to mark any field as sensitive by simply changing its type.
-
-```kotlin
-@Serializable
-data class UserPreferences(
-    val token: Secret? = null,        // Automatically Encrypted 🔒
-    val userId: String? = null,       // Plain Text (Searchable/Debuggable) 📄
-    val appTheme: Int = 0             // Plain Text 📄
-)
-```
-
-The `SecretSerializer` intercepts the serialization process to perform AES encryption before writing to the disk, ensuring that even if a device is compromised, the sensitive data remains unreadable.
-
----
-
-## 🌐 Real-World Usage: Auth Interceptor
-
-When using this pattern with networking libraries like Retrofit/OkHttp, you can easily access the decrypted token in an `Interceptor`:
-
-```kotlin
-class AuthInterceptor @Inject constructor(
-    private val repository: PreferencesRepository
-) : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        // Retrieve preferences synchronously (Interceptor runs on background thread)
-        val preferences = runBlocking { repository.getPreferences().first() }
-        
-        // Simply access .value - it's already decrypted for you!
-        val token = preferences.token?.value 
-
-        val request = chain.request().newBuilder().apply {
-            token?.let { addHeader("Authorization", "Bearer $it") }
-        }.build()
-
-        return chain.proceed(request)
-    }
-}
+```text
+com.ms.datastorepreferenceskit
+├── data
+│   ├── repository    # PreferencesRepository implementation
+│   ├── serializer    # Custom serializers (Secret, UserPreferences)
+│   └── util          # Crypto logic (KeyStore & AES)
+├── di                # Hilt Modules
+├── domain
+│   ├── model         # Secret class & Data models
+│   ├── repository    # Interface definitions
+│   └── use_case      # Business logic (Save, Get, Logout)
+├── presentation      # MVI (ViewModel, Contract)
+└── ui                # Jetpack Compose UI & Theme
 ```
 
 ---
 
-## 📖 How to Use
+## 🚀 Getting Started
 
-### 1. Define your Preferences
-Add fields to `UserPreferences.kt`. Use `Secret` for sensitive data and `String/Int/Boolean` for others.
+### Prerequisites
+- Android Studio Ladybug (2024.2.1) or newer.
+- JDK 17+
+- Min SDK: 24 (Android 7.0)
 
-### 2. Inject the Use Case
-```kotlin
-class MyViewModel @Inject constructor(
-    private val saveTokenUseCase: SaveTokenUseCase
-) : ViewModel() {
-    fun onSave(token: String) {
-        viewModelScope.launch {
-            saveTokenUseCase(token, secretKey = "...")
-        }
-    }
-}
-```
+### Installation
+1.  **Clone the Repo**:
+    ```bash
+    git clone https://github.com/yourusername/PreferenceKitAndroid.git
+    ```
+2.  **Sync Gradle**: Open in Android Studio and let the sync complete.
+3.  **Run**: Hit `Run 'app'` to see the demo in action.
 
-### 3. Partial Clear (Logout)
-The project includes a `LogoutUseCase` that demonstrates how to clear session data while preserving local settings like `appTheme`.
-
----
-
-## 📈 Portfolio & Professional Value
-This project demonstrates a senior-level understanding of:
-- **Security First Design**: Implementing encryption at the architectural level rather than as an afterthought.
-- **Performance Optimization**: Avoiding unnecessary CPU cycles by not encrypting non-sensitive data.
-- **Modern UI Patterns**: Using MVI to create a robust and testable UI.
-- **Boilerplate Efficiency**: Creating reusable code that accelerates the development lifecycle.
+### Adding New Fields
+1.  Open `UserPreferences.kt`.
+2.  Add your field:
+    ```kotlin
+    val apiKey: Secret? = null // For encryption
+    // or
+    val isFirstLaunch: Boolean = true // For plain text
+    ```
+3.  Update `SaveTokenUseCase` or create a new one to update the value.
 
 ---
 
-## 📥 Installation
+## 📄 License
 
-1. Clone the repository.
-2. Ensure you have Android Studio Ladybug or newer.
-3. Sync Gradle and run the `:app` module.
+Distributed under the MIT License. See `LICENSE` for more information.
 
 ---
 
-**Developed with ❤️ by Mohit**
-*Feel free to use this boilerplate in your projects or reach out for collaborations!*
+## 📬 Contact
+
+**Mohit Siddhapura** - [LinkedIn](https://www.linkedin.com/in/mohit-siddhapura/) - [GitHub](https://github.com/mohit-siddhapura)
+
+*Built with ❤️ to make Android storage secure and easy.*
