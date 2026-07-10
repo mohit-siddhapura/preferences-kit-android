@@ -101,7 +101,7 @@ com.ms.datastorepreferenceskit
 ### Installation
 1.  **Clone the Repo**:
     ```bash
-    git clone https://github.com/yourusername/PreferenceKitAndroid.git
+    git clone https://github.com/mohit-siddhapura/preferences-kit-android.git
     ```
 2.  **Sync Gradle**: Open in Android Studio and let the sync complete.
 3.  **Run**: Hit `Run 'app'` to see the demo in action.
