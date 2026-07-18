@@ -15,7 +15,7 @@ object UserPreferencesSerializer : Serializer<UserPreferences> {
         return try {
             val jsonString = input.readBytes().decodeToString()
             if (jsonString.isEmpty()) return defaultValue
-            Json.decodeFromString(UserPreferences.serializer(), jsonString)
+            Json.decodeFromString<UserPreferences>(jsonString)
         } catch (e: Exception) {
             defaultValue
         }
@@ -23,7 +23,7 @@ object UserPreferencesSerializer : Serializer<UserPreferences> {
 
     override suspend fun writeTo(t: UserPreferences, output: OutputStream) {
         // The SecretSerializer handles encryption automatically for fields of type Secret
-        val jsonString = Json.encodeToString(UserPreferences.serializer(), t)
+        val jsonString = Json.encodeToString(t)
         withContext(Dispatchers.IO) {
             output.write(jsonString.toByteArray())
         }

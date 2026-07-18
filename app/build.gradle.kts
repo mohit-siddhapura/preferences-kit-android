@@ -2,13 +2,13 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.jetbrains.kotlin.serialization)
-    alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt.android)
 }
 
 android {
     namespace = "com.ms.datastorepreferenceskit"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.ms.datastorepreferenceskit"
@@ -53,8 +53,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    // DataStore Preferences
-    implementation(libs.androidx.datastore.preferences)
+    // DataStore
+    implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.serialization.json)
 
     // Hilt
